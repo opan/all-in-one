@@ -26,7 +26,8 @@
 - [x] README section, ADR-005
 - [ ] opan: Google Cloud OAuth client (Web), redirect `https://aio.opanmustopah.com/api/v1/auth/google/callback`
 - [ ] homelab: `ALLINONE_AUTH_GOOGLE_CLIENT_ID` + secret `google-client-secret` in the aio deployment
-- [ ] PR + deploy; first real sign-in on production
+- [x] PR #54 opened (2026-11-30)
+- [ ] merge + deploy; first real sign-in on production
 
 ## Later
 
