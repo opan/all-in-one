@@ -33,6 +33,9 @@ auth:
     auth_request_ttl: 10m        # how long a user has to finish aio's login page after an app redirects them
     access_token_lifetime: 15m   # access tokens (userinfo endpoint)
     id_token_lifetime: 5m        # ID tokens (apps only read them at login)
+  google:                        # "Continue with Google"; on when both are set (needs server.public_url or auth.oidc.issuer)
+    client_id: ""                # Google Cloud OAuth client (Web application)
+    client_secret: ""            # prefer ALLINONE_AUTH_GOOGLE_CLIENT_SECRET
 
 rbac:
   admin_username: "admin"          # initial admin; assigned to the admin group only when it's empty

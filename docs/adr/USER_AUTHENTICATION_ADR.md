@@ -222,3 +222,59 @@ of migration to ever work against real data.
 - `internal/authnz/repository/{sqlite,postgres}/user_repository.go` — `NULLIF`/`COALESCE`
 - `internal/rbac/repository/{sqlite,postgres}/user_group_repository.go` — `ListUsersWithGroup` COALESCE
 - `cmd/all-in-one/db/transfer.go` — `userRow.Email sql.NullString`
+
+---
+
+## ADR-005: Login with Google
+
+### Status
+Accepted (2026-11-30)
+
+### Context
+The login page had a "Login with Google" button that did nothing. Users, cashflow's in particular, don't
+want another password. aio stays the account system: Google only proves who someone is.
+
+### Decision
+- **aio is an OpenID Connect client of Google**, using `zitadel/oidc`'s `rp` package (already a dependency
+  for aio's own provider): authorization code flow with PKCE, ID token checked against Google's keys.
+  `GET /api/v1/auth/google/start?next=` redirects to Google, `GET /api/v1/auth/google/callback` signs the
+  browser in and redirects to `next` (default `/home`). Both are 404 unless `auth.google.client_id` and
+  `client_secret` are set.
+- **State and PKCE verifier live in encrypted cookies** scoped to `/api/v1/auth/google`, 10 minutes, keys
+  derived from `auth.jwt_secret`, so no extra secret or server-side store (aio stays a single replica, but
+  this would also work with more). `next` travels inside the state and is checked like the frontend's
+  `safeNext`, so it is no open redirect.
+- **`user_identities` table** (migration 14): `(provider, subject)` → user, one Google account per user.
+  Matching is by Google's `sub`, never the email, which can change.
+- **First sign-in:** link to the aio user with the same email only if both Google and aio say it's
+  verified. An email on an aio account that never confirmed it is refused: otherwise anyone could claim an
+  unconfirmed address with a Google account and take the account over. No match creates a user with the
+  Google email marked verified and no password (recoverable with "Forgot password?"). Generated usernames
+  never equal `rbac.admin_username` (Bootstrap gives that name the admin group when it's empty) or the
+  demo username.
+- **Same rules as password login after that:** blocked and disabled-demo users are refused, 2FA is still
+  asked. The callback can't return JSON, so the 2FA challenge token goes to `/login#google_2fa=…` (a
+  fragment: not sent to servers or in Referer); the login page reads it, clears the URL and shows the code
+  step. Refusals go to `/login?google_error=<code>` and are shown in the app's language.
+- **Session code is shared:** `completeLogin` was split into `startSession` (session row + cookies) and the
+  JSON response, and `handle2FAChallenge` into `new2FAChallenge`, so Google login can redirect instead.
+- **Lazy discovery:** Google's discovery document is read on the first sign-in, and retried after a
+  failure, so aio starts without reaching Google.
+
+### Alternatives Considered
+| Option | Rejected because |
+|---|---|
+| Link by email even when aio's copy is unverified | Account takeover of unconfirmed addresses |
+| Ask the user to pick a username on first Google sign-in | An extra page for little gain; a generated one works and the admin can rename |
+| `golang.org/x/oauth2` + `coreos/go-oidc` | Two new dependencies when `zitadel/oidc` already does it |
+| Show the Google button on aio's pages only | App users (cashflow) are the ones who benefit most |
+
+### Consequences
+- A Google-only account has no password until the user asks for one by email.
+- Unlinking or linking from Settings isn't built yet; an admin can remove a row from `user_identities`.
+- Metrics: `aio_authnz_google_logins_total{result}` (docs/metrics.md).
+
+### Key files
+- `internal/authnz/handler/google.go` — start, callback, find/link/create the user
+- `internal/authnz/repository/identitystore/store.go` — `user_identities` (SQLite and Postgres)
+- `web/src/lib/components/google-button.svelte`, `web/src/routes/login/+page.svelte`
