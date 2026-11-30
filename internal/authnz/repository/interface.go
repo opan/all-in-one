@@ -56,6 +56,16 @@ type EmailVerificationRepository interface {
 	CountSince(ctx context.Context, userID uuid.UUID, t time.Time) (int, error)
 }
 
+// IdentityRepository stores accounts at outside sign-in providers (Google)
+// linked to aio users.
+type IdentityRepository interface {
+	Find(ctx context.Context, provider, subject string) (model.UserIdentity, error)
+	ForUser(ctx context.Context, userID uuid.UUID) ([]model.UserIdentity, error)
+	Create(ctx context.Context, identity model.UserIdentity) error
+	Touch(ctx context.Context, id uuid.UUID, email *string, at time.Time) error
+	EmailTaken(ctx context.Context, email string) (bool, error)
+}
+
 type TOTPRepository interface {
 	CreateChallenge(ctx context.Context, challenge model.TOTPChallenge) error
 	GetChallenge(ctx context.Context, id uuid.UUID) (*model.TOTPChallenge, error)
@@ -75,6 +85,7 @@ type Storage interface {
 	TOTPRepo() TOTPRepository
 	PasswordResetRepo() PasswordResetRepository
 	EmailVerificationRepo() EmailVerificationRepository
+	IdentityRepo() IdentityRepository
 
 	Close() error
 }

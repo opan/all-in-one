@@ -40,6 +40,10 @@ func (m *MockStorage) EmailVerificationRepo() repository.EmailVerificationReposi
 	return m.emailRepo
 }
 
+func (m *MockStorage) IdentityRepo() repository.IdentityRepository {
+	return nil
+}
+
 func (m *MockStorage) UserRepo() repository.UserRepository {
 	return m.userRepo
 }

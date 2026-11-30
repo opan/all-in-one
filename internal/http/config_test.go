@@ -65,3 +65,27 @@ func TestPublicConfig_DemoMode(t *testing.T) {
 		})
 	}
 }
+
+func TestPublicConfig_GoogleLogin(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		google config.GoogleLoginConfig
+		want   bool
+	}{
+		{"configured", config.GoogleLoginConfig{ClientID: "id", ClientSecret: "secret"}, true},
+		{"not configured", config.GoogleLoginConfig{}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := NewHTTP(zerolog.Nop(), config.Config{Auth: config.Auth{Google: tt.google}})
+			rr := httptest.NewRecorder()
+			h.PublicConfig(rr, httptest.NewRequest(http.MethodGet, "/api/v1/config", nil))
+
+			var body struct {
+				Data map[string]any `json:"data"`
+			}
+			assert.NoError(t, json.Unmarshal(rr.Body.Bytes(), &body))
+			assert.Equal(t, tt.want, body.Data["google_login"])
+			assert.NotContains(t, rr.Body.String(), "secret")
+		})
+	}
+}

@@ -16,6 +16,8 @@ export interface PublicConfig {
 	support_email: string;
 	// aio's address as users see it, named on app login pages.
 	account_host: string;
+	// Whether the login and signup pages offer "Continue with Google".
+	google_login: boolean;
 }
 
 const DEMO_DISABLED: DemoMode = { enabled: false };
@@ -24,7 +26,8 @@ const CONFIG_UNAVAILABLE: PublicConfig = {
 	demo_mode: DEMO_DISABLED,
 	email_enabled: false,
 	support_email: '',
-	account_host: ''
+	account_host: '',
+	google_login: false
 };
 
 // fetchPublicConfig reads GET /api/v1/config, falling back to "nothing
@@ -39,7 +42,8 @@ export async function fetchPublicConfig(fetchFn: typeof fetch = fetch): Promise<
 			demo_mode: demo && typeof demo.enabled === 'boolean' ? demo : DEMO_DISABLED,
 			email_enabled: data.email_enabled === true,
 			support_email: typeof data.support_email === 'string' ? data.support_email : '',
-			account_host: typeof data.account_host === 'string' ? data.account_host : ''
+			account_host: typeof data.account_host === 'string' ? data.account_host : '',
+			google_login: data.google_login === true
 		};
 	} catch {
 		return CONFIG_UNAVAILABLE;

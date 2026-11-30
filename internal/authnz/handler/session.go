@@ -385,6 +385,26 @@ func (h *Handler) VerifySession(w http.ResponseWriter, r *http.Request) {
 // passwordChangeRequired is carried in the challenge token, so a login with
 // a temporary password stays restricted after the 2FA step.
 func (h *Handler) handle2FAChallenge(w http.ResponseWriter, r *http.Request, user model.User, passwordChangeRequired bool) {
+	challengeToken, expiresAt, err := h.new2FAChallenge(r, user, passwordChangeRequired)
+	if err != nil {
+		httpHelper.SendError(w, "Failed to initiate 2FA", http.StatusInternalServerError)
+		return
+	}
+
+	resp := httpHelper.Response{
+		Success: true,
+		Data: model.TOTPChallengeResponse{
+			Requires2FA:    true,
+			ChallengeToken: challengeToken,
+			ExpiresAt:      expiresAt.Unix(),
+		},
+	}
+	httpHelper.SendJSON(w, resp, http.StatusOK)
+}
+
+// new2FAChallenge stores a 2FA challenge for the user and returns the token
+// the login page sends back with the code.
+func (h *Handler) new2FAChallenge(r *http.Request, user model.User, passwordChangeRequired bool) (string, time.Time, error) {
 	ctx := r.Context()
 	log := logging.GetLoggerFromContext(ctx)
 
@@ -403,26 +423,15 @@ func (h *Handler) handle2FAChallenge(w http.ResponseWriter, r *http.Request, use
 
 	if err := h.storage.TOTPRepo().CreateChallenge(ctx, challenge); err != nil {
 		log.Error().Err(err).Msg("failed to create 2FA challenge")
-		httpHelper.SendError(w, "Failed to initiate 2FA", http.StatusInternalServerError)
-		return
+		return "", time.Time{}, err
 	}
 
 	challengeToken, err := h.createChallengeToken(challenge.ID, expiresAt, passwordChangeRequired)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to create challenge token")
-		httpHelper.SendError(w, "Failed to initiate 2FA", http.StatusInternalServerError)
-		return
+		return "", time.Time{}, err
 	}
 
 	log.Info().Str("user_id", user.ID.String()).Msg("2FA challenge created")
-
-	resp := httpHelper.Response{
-		Success: true,
-		Data: model.TOTPChallengeResponse{
-			Requires2FA:    true,
-			ChallengeToken: challengeToken,
-			ExpiresAt:      expiresAt.Unix(),
-		},
-	}
-	httpHelper.SendJSON(w, resp, http.StatusOK)
+	return challengeToken, expiresAt, nil
 }

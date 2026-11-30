@@ -137,7 +137,7 @@ type demoModePublic struct {
 
 // PublicConfig godoc
 // @Summary      Public runtime config
-// @Description  Client-facing configuration the SPA needs before authentication (currently the demo-account flag). No secrets beyond the intentionally public demo credentials.
+// @Description  Client-facing configuration the SPA needs before authentication (demo account, password recovery, Google login). No secrets beyond the intentionally public demo credentials.
 // @Tags         config
 // @Produce      json
 // @Success      200  {object}  Response  "Public config"
@@ -160,6 +160,8 @@ func (h *HTTP) PublicConfig(w http.ResponseWriter, r *http.Request) {
 			// aio's address as users see it, named on app login pages
 			// ("your account is managed by All-in-one, at …").
 			"account_host": accountHost(h.config.PublicBaseURL()),
+			// Whether the login and signup pages offer "Continue with Google".
+			"google_login": h.config.Auth.Google.Enabled(),
 		},
 	}
 
