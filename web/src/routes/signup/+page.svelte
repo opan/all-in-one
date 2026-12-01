@@ -11,10 +11,13 @@
 	import { afterLoginPath } from '#lib/account-api.js';
 	import { authMessages } from '#lib/oauth-i18n.js';
 	import { passwordTooShort } from '#lib/password.js';
+	import GoogleButton from '#lib/components/google-button.svelte';
 
 	// Same ?next= handling as the login page (see routes/login/+page.svelte).
 	const next = $derived(safeNext(page.url.searchParams.get('next')));
 	const loginHref = $derived(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
+	// Google sign-in creates the account on first use (refusals land on /login).
+	const googleLogin = $derived(page.data.publicConfig?.google_login === true);
 	// As on the login page: an app's signup shows its name and language.
 	const appRequestId = $derived(authRequestIdFromNext(next));
 	let app = $state<AuthRequestInfo | null>(null);
@@ -184,6 +187,9 @@
 					{loading ? m.creatingAccount : m.signUpButton}
 				</Button>
 			</form>
+			{#if googleLogin}
+				<GoogleButton {next} label={m.continueWithGoogle} divider={m.orDivider} />
+			{/if}
 
 			<p class="text-sm text-center text-muted-foreground">
 				{m.haveAccount}

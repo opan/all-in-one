@@ -3,16 +3,19 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { DemoMode } from '#lib/config.js';
 	import { safeNext } from '#lib/safe-next.js';
 	import { appForPage, appKeyForPage, authRequestIdFromNext, type AppPresentation } from '#lib/oidc-api.js';
-	import { authMessages } from '#lib/oauth-i18n.js';
+	import { authMessages, googleErrorMessage } from '#lib/oauth-i18n.js';
+	import GoogleButton from '#lib/components/google-button.svelte';
 	import { afterLoginPath } from '#lib/account-api.js';
 
 	// Demo-account flag from the root layout load (GET /api/v1/config).
 	const demo = $derived((page.data.demoMode ?? { enabled: false }) as DemoMode);
+	const googleLogin = $derived(page.data.publicConfig?.google_login === true);
 
 	// Where to go after logging in: a same-site path from ?next= (e.g. the
 	// OIDC hand-off at /oauth/login), otherwise the dashboard.
@@ -78,6 +81,10 @@
 	let password = $state('');
 	let loading = $state(false);
 	let error = $state('');
+	// A google_error code from aio's Google callback, shown in the app's
+	// language once it's known, until the user tries again.
+	let googleError = $state('');
+	const shownError = $derived(error || (googleError ? googleErrorMessage(m, googleError) : ''));
 
 	// 2FA state
 	let show2FAStep = $state(false);
@@ -96,6 +103,7 @@
 
 		loading = true;
 		error = '';
+		googleError = '';
 
 		try {
 			const response = await postCredentials('/api/v1/sessions', {
@@ -171,10 +179,25 @@
 		useRecoveryCode = false;
 	}
 
-	async function handleGoogleLogin() {
-		// TODO: Implement Google OAuth login
-		console.log('Google login attempt');
-	}
+	// Back from Google: a refusal comes as ?google_error=, and an account with
+	// 2FA as #google_2fa=<challenge> (in the fragment, so it isn't sent to any
+	// server). Both are removed from the address bar once read.
+	onMount(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once, not reactive
+		const url = new URL(window.location.href);
+		const code = url.searchParams.get('google_error');
+		const token = new URLSearchParams(url.hash.slice(1)).get('google_2fa');
+		if (!code && !token) return;
+		if (code) googleError = code;
+		if (token) {
+			challengeToken = token;
+			show2FAStep = true;
+		}
+		url.searchParams.delete('google_error');
+		url.hash = '';
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this same page
+		replaceState(url, page.state);
+	});
 </script>
 
 <svelte:head>
@@ -205,9 +228,9 @@
 			</div>
 		</Card.Header>
 		<Card.Content class="space-y-4">
-			{#if error}
+			{#if shownError}
 				<div class="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md dark:bg-red-950 dark:border-red-800 dark:text-red-400">
-					{error}
+					{shownError}
 				</div>
 			{/if}
 
@@ -296,15 +319,14 @@
 						{loading ? m.loggingIn : m.loginButton}
 					</Button>
 				</form>
+				{#if googleLogin}
+					<GoogleButton {next} label={m.continueWithGoogle} divider={m.orDivider} />
+				{/if}
 				{#if app}
 					<p class="text-sm text-center text-muted-foreground">
 						{m.noAccount}
 						<a href={`/signup?next=${encodeURIComponent(next ?? '')}`} class="underline hover:text-foreground">{m.signUp}</a>
 					</p>
-				{:else}
-					<Button variant="outline" class="w-full" onclick={() => handleGoogleLogin()} disabled={loading}>
-						Login with Google
-					</Button>
 				{/if}
 
 				{#if demo.enabled && !authRequestIdFromNext(next)}

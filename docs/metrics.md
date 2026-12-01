@@ -57,6 +57,7 @@ rate(aio_listing_items_created_total[5m]) * 60
 | `aio_admin_user_unblocked_total` | Counter | — | Admin unblocked a user's login |
 | `aio_authnz_password_resets_total` | Counter | `source`, `result` | Temporary passwords requested (RFC-003): forgot-password form or admin |
 | `aio_authnz_email_verifications_total` | Counter | `result` | Email confirmation links sent and opened |
+| `aio_authnz_google_logins_total` | Counter | `result` | "Continue with Google" sign-ins by outcome |
 | `aio_email_sent_total` | Counter | `kind`, `result` | Account emails handed to the SMTP server (`internal/email`) |
 
 **Label values**
@@ -64,7 +65,7 @@ rate(aio_listing_items_created_total[5m]) * 60
 | Label | Metric | Values |
 |---|---|---|
 | `result` | `logins_total` | `success`, `temp_password` (logged in with an emailed temporary password), `invalid_credentials`, `user_not_found`, `2fa_required`, `blocked`, `demo_disabled` |
-| `result` | `registrations_total` | `success`, `failure` |
+| `result` | `registrations_total` | `success`, `failure` (accounts created by Google sign-in count as `success`) |
 | `method` | `2fa_verifications_total` | `totp`, `recovery_code` |
 | `result` | `2fa_verifications_total` | `success`, `failure` |
 | `action` | `2fa_state_changes_total` | `enabled`, `disabled` |
@@ -72,6 +73,7 @@ rate(aio_listing_items_created_total[5m]) * 60
 | `source` | `password_resets_total` | `self` (forgot-password form), `admin` |
 | `result` | `password_resets_total` | `sent`, `skipped` (unknown account, no confirmed email, blocked, demo, or a per-account limit; the reason is logged), `error` |
 | `result` | `email_verifications_total` | `sent`, `verified`, `invalid` (bad or expired link), `taken` (another account confirmed it first), `error` |
+| `result` | `google_logins_total` | Signed in: `existing` (linked before), `linked` (matched a verified aio email), `created` (new account), `2fa_required` (sent to the 2FA step). Refused: `email_unverified`, `email_in_use` (an unverified aio account has the email), `other_account` (aio account linked to another Google account), `blocked`, `cancelled` (at Google). Errors: `unavailable` (Google discovery failed), `invalid_callback` (missing/expired state cookie, failed code exchange or ID token check), `failed`, `state`, `session`, `2fa_challenge` |
 | `kind` | `email_sent_total` | `verify_email`, `temp_password`, `password_changed`, `email_changed` |
 | `result` | `email_sent_total` | `sent`, `error` |
 
@@ -100,6 +102,10 @@ sum by (kind) (increase(aio_email_sent_total{result="error"}[1h]))
 # Forgot-password requests that sent nothing (no confirmed email is the usual
 # reason; check the logs for "forgot password: no email sent")
 sum by (result) (increase(aio_authnz_password_resets_total{source="self"}[1d]))
+
+# Google sign-ins by outcome; invalid_callback or unavailable rising means
+# something is wrong with the Google client or aio's cookies
+sum by (result) (increase(aio_authnz_google_logins_total[1d]))
 ```
 
 ---

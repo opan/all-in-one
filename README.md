@@ -12,6 +12,7 @@ A multi-functional full-stack web application built for learning purposes.
 - **Authentication** — JWT-based auth (username/password) with session management
 - **Two-Factor Authentication (2FA)** — Opt-in TOTP-based 2FA (Google Authenticator, Authy, etc.)
 - **Login for other apps (OpenID Connect)** — Other first-party apps (e.g. cashflow) log users in with their aio account; off by default, see [below](#login-for-other-apps-openid-connect)
+- **Login with Google** — "Continue with Google" on the login and signup pages, including app logins; off by default, see [below](#login-with-google)
 - **Password reset by email** — Users with a confirmed email get a temporary password from "Forgot password?"; users without one go through the admin. Off by default, see [below](#password-reset-by-email)
 - **Observability** — OpenTelemetry traces (Jaeger) and metrics (Prometheus) via OTel Collector
 
@@ -137,6 +138,9 @@ auth:
     access_token_lifetime: 15m    # Access tokens (userinfo endpoint)
     id_token_lifetime: 5m         # ID tokens (apps read them once, at login)
   support_email: ""               # Shown to users without an email so they can ask the admin for a reset
+  google:
+    client_id: ""                 # Google OAuth client; Google login is on when both are set
+    client_secret: ""             # set ALLINONE_AUTH_GOOGLE_CLIENT_SECRET instead of writing it here
 
 email:
   enabled: false                  # Send account email (confirmation links, temporary passwords)
@@ -186,6 +190,7 @@ telemetry:
 | `ALLINONE_AUTH_OIDC_ENABLED` | `true` to serve aio as an OpenID Connect provider (default: `false`) |
 | `ALLINONE_AUTH_OIDC_ISSUER` | aio's public base URL, required when OIDC is enabled |
 | `ALLINONE_AUTH_SUPPORT_EMAIL` | Address shown to users who have no email on their account |
+| `ALLINONE_AUTH_GOOGLE_CLIENT_ID` / `_SECRET` | Google OAuth client; both set turns on "Continue with Google" |
 | `ALLINONE_SERVER_PUBLIC_URL` | aio's public base URL for links in emails (default: the OIDC issuer) |
 | `ALLINONE_EMAIL_ENABLED` | `true` to send account email (default: `false`) |
 | `ALLINONE_EMAIL_FROM` | Sender, e.g. `All-in-one <noreply@mail.example.com>` |
@@ -501,6 +506,43 @@ The pages show the app's name, icon, colour and language (from the registered cl
 | Logs say `does not offer STARTTLS` | The SMTP server or port doesn't support TLS; use 587 or 465 |
 | User says no email arrived | Check spam; `forgot password: no email sent` in the logs gives the reason (no confirmed email, cooldown, daily limit) |
 | "Send temporary password" is greyed out | The user has no verified email yet, or is blocked |
+
+## Login with Google
+
+"Continue with Google" shows on aio's login and signup pages, and on app login pages (cashflow), when a Google OAuth client is configured. It is off by default.
+
+- **First sign-in, new email:** aio creates an account with the Google email (already confirmed), the Google name, and a username from the email (`budi.santoso`, or `budi.santoso4821` if taken). The account has no password; the user can get one with "Forgot password?".
+- **First sign-in, email already on a confirmed aio account:** the Google account is linked to it, and both ways of logging in work.
+- **Refused:** a Google account without a verified email, an email that's on an aio account but not confirmed there (log in with the password and confirm it first), an aio account already linked to a different Google account, and blocked users.
+- **2FA** is still asked for accounts that have it on.
+- Later sign-ins find the user by Google's account ID, so changing the Gmail address doesn't matter.
+
+### Turning it on
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), pick or create a project. Under **Google Auth Platform › Branding**, set the app name and support email. **Audience:** External, and **Publish app** (in "Testing" only listed test users can sign in). The `openid`, `email` and `profile` scopes don't need Google's verification.
+2. **Clients › Create client:** type **Web application**, authorized redirect URI `https://<aio host>/api/v1/auth/google/callback` (exactly `server.public_url`, or the OIDC issuer, plus that path).
+3. Give aio the client ID and secret:
+
+```yaml
+env:
+  - name: ALLINONE_AUTH_GOOGLE_CLIENT_ID
+    value: "1234-abc.apps.googleusercontent.com"
+  - name: ALLINONE_AUTH_GOOGLE_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef: { name: all-in-one-secrets, key: google-client-secret }
+```
+
+`server.public_url` (or `auth.oidc.issuer`) must be set, and `auth.secure_cookie: true` in production. aio reads Google's settings on the first sign-in, not at startup, so it starts even if Google can't be reached.
+
+### Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| aio won't start: `client_id and auth.google.client_secret must be set together` | Only one of the two is set |
+| Google says `redirect_uri_mismatch` | The client's redirect URI isn't exactly `<public url>/api/v1/auth/google/callback` |
+| Google says the app is in testing / access blocked | Publish the app (Audience), or add the user as a test user |
+| Login page says sign-in failed; `aio_authnz_google_logins_total{result="invalid_callback"}` | The state cookie was missing (the sign-in took over 10 minutes, or started in another browser), or the code exchange failed; the logs say which |
+| Login page says Google isn't available; `result="unavailable"` | aio couldn't read `https://accounts.google.com/.well-known/openid-configuration`; it retries on the next sign-in |
 
 ## API Documentation (Swagger)
 

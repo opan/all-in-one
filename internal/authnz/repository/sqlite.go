@@ -1,12 +1,13 @@
 package repository
 
 type sqliteStoreAdapter struct {
-	userRepo    UserRepository
-	sessionRepo SessionRepository
-	totpRepo    TOTPRepository
-	resetRepo   PasswordResetRepository
-	emailRepo   EmailVerificationRepository
-	storage     baseStorage
+	userRepo     UserRepository
+	sessionRepo  SessionRepository
+	totpRepo     TOTPRepository
+	resetRepo    PasswordResetRepository
+	emailRepo    EmailVerificationRepository
+	identityRepo IdentityRepository
+	storage      baseStorage
 }
 
 func (s *sqliteStoreAdapter) UserRepo() UserRepository {
@@ -27,6 +28,10 @@ func (s *sqliteStoreAdapter) PasswordResetRepo() PasswordResetRepository {
 
 func (s *sqliteStoreAdapter) EmailVerificationRepo() EmailVerificationRepository {
 	return s.emailRepo
+}
+
+func (s *sqliteStoreAdapter) IdentityRepo() IdentityRepository {
+	return s.identityRepo
 }
 
 func (s *sqliteStoreAdapter) Close() error {

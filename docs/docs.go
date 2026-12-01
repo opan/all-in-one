@@ -1956,7 +1956,7 @@ const docTemplate = `{
         },
         "/config": {
             "get": {
-                "description": "Client-facing configuration the SPA needs before authentication (currently the demo-account flag). No secrets beyond the intentionally public demo credentials.",
+                "description": "Client-facing configuration the SPA needs before authentication (demo account, password recovery, Google login). No secrets beyond the intentionally public demo credentials.",
                 "produces": [
                     "application/json"
                 ],

@@ -617,12 +617,33 @@ type LoginResponse struct {
 // completeLogin creates the session and sets the auth cookies.
 func (h *Handler) completeLogin(w http.ResponseWriter, r *http.Request, user model.User, passwordChangeRequired bool) {
 	ctx := r.Context()
+
+	if err := h.startSession(w, r, user, passwordChangeRequired); err != nil {
+		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
+		return
+	}
+
+	resp := httpHelper.Response{
+		Success: true,
+		Data: LoginResponse{
+			User:                   user,
+			PasswordChangeRequired: passwordChangeRequired,
+			EmailPrompt:            !passwordChangeRequired && h.shouldPromptEmail(ctx, user),
+		},
+	}
+	httpHelper.SendJSON(w, resp, http.StatusCreated)
+}
+
+// startSession stores a new session for the user and sets its access and
+// refresh token cookies. It writes nothing else, so callers choose the
+// response (JSON for the login API, a redirect for Google login).
+func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, user model.User, passwordChangeRequired bool) error {
+	ctx := r.Context()
 	log := logging.GetLoggerFromContext(ctx)
 
 	sid, err := uuid.NewUUID()
 	if err != nil {
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	s := model.Session{
@@ -638,33 +659,28 @@ func (h *Handler) completeLogin(w http.ResponseWriter, r *http.Request, user mod
 
 	trx, err := h.storage.SessionRepo().CreateTrx(ctx)
 	if err != nil {
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 	defer trx.Rollback()
 
 	if err := h.storage.SessionRepo().Create(ctx, s, trx); err != nil {
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	at, err := h.createAccessToken(sid, user)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to create access token")
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	rt, err := h.createRefreshToken(sid)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to create refresh token")
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	if err := trx.Commit(); err != nil {
-		httpHelper.SendError(w, "Failed to create session", http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	http.SetCookie(w, &http.Cookie{
@@ -688,16 +704,7 @@ func (h *Handler) completeLogin(w http.ResponseWriter, r *http.Request, user mod
 	})
 
 	log.Info().Str("session_id", sid.String()).Bool("password_change_required", passwordChangeRequired).Msg("session successfully created")
-
-	resp := httpHelper.Response{
-		Success: true,
-		Data: LoginResponse{
-			User:                   user,
-			PasswordChangeRequired: passwordChangeRequired,
-			EmailPrompt:            !passwordChangeRequired && h.shouldPromptEmail(ctx, user),
-		},
-	}
-	httpHelper.SendJSON(w, resp, http.StatusCreated)
+	return nil
 }
 
 func (h *Handler) createChallengeToken(challengeID uuid.UUID, expiresAt time.Time, passwordChangeRequired bool) (string, error) {

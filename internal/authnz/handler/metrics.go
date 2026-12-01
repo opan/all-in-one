@@ -15,6 +15,7 @@ type handlerMetrics struct {
 	adminUserUnblocked metric.Int64Counter
 	passwordResets     metric.Int64Counter
 	emailVerifications metric.Int64Counter
+	googleLogins       metric.Int64Counter
 }
 
 func newHandlerMetrics() *handlerMetrics {
@@ -48,6 +49,9 @@ func newHandlerMetrics() *handlerMetrics {
 	emailVerifications, _ := m.Int64Counter("aio.authnz.email_verifications.total",
 		metric.WithDescription("Email verification links sent and opened, by result"),
 	)
+	googleLogins, _ := m.Int64Counter("aio.authnz.google_logins.total",
+		metric.WithDescription("Google sign-ins by result (existing, linked, created, 2fa_required, or why refused)"),
+	)
 
 	return &handlerMetrics{
 		loginsTotal:        loginsTotal,
@@ -59,5 +63,6 @@ func newHandlerMetrics() *handlerMetrics {
 		adminUserUnblocked: adminUserUnblocked,
 		passwordResets:     passwordResets,
 		emailVerifications: emailVerifications,
+		googleLogins:       googleLogins,
 	}
 }

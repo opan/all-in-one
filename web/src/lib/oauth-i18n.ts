@@ -6,6 +6,15 @@ import { MIN_PASSWORD_LENGTH } from '#lib/password.js';
 
 export type Locale = 'en' | 'id';
 
+export type GoogleErrorCode =
+	| 'cancelled'
+	| 'email_unverified'
+	| 'email_in_use'
+	| 'other_account'
+	| 'blocked'
+	| 'unavailable'
+	| 'failed';
+
 export interface AuthMessages {
 	// shared
 	securedBy: string;
@@ -29,6 +38,11 @@ export interface AuthMessages {
 	tooManyAttempts: string;
 	loginFailed: string;
 	loginError: string;
+	// Google login
+	continueWithGoogle: string;
+	orDivider: string;
+	// By the google_error code aio's Google callback sends back.
+	googleErrors: Record<GoogleErrorCode, string>;
 	// two-factor
 	twoFactorTitle: string;
 	enterRecoveryCode: string;
@@ -162,6 +176,18 @@ const en: AuthMessages = {
 	tooManyAttempts: 'Too many attempts. Please try again later.',
 	loginFailed: 'Login failed. Please check your credentials.',
 	loginError: 'An error occurred during login. Please try again.',
+	continueWithGoogle: 'Continue with Google',
+	orDivider: 'or',
+	googleErrors: {
+		cancelled: 'Google sign-in was cancelled.',
+		email_unverified: 'Your Google account has no verified email address.',
+		email_in_use:
+			'An account already uses this email but hasn’t confirmed it. Log in with your username and password, then confirm your email.',
+		other_account: 'This account is already linked to a different Google account.',
+		blocked: 'This account is blocked.',
+		unavailable: 'Google sign-in isn’t available right now. Please try again later.',
+		failed: 'Google sign-in failed. Please try again.'
+	},
 	twoFactorTitle: 'Two-Factor Authentication',
 	enterRecoveryCode: 'Enter one of your recovery codes',
 	enterTotpCode: 'Enter the 6-digit code from your authenticator app',
@@ -289,6 +315,18 @@ const id: AuthMessages = {
 	tooManyAttempts: 'Terlalu banyak percobaan. Coba lagi nanti.',
 	loginFailed: 'Gagal masuk. Periksa nama pengguna dan kata sandi kamu.',
 	loginError: 'Terjadi kesalahan saat masuk. Coba lagi.',
+	continueWithGoogle: 'Lanjutkan dengan Google',
+	orDivider: 'atau',
+	googleErrors: {
+		cancelled: 'Masuk dengan Google dibatalkan.',
+		email_unverified: 'Akun Google kamu tidak punya alamat email yang terverifikasi.',
+		email_in_use:
+			'Email ini sudah dipakai akun yang belum mengonfirmasinya. Masuk dengan nama pengguna dan kata sandi, lalu konfirmasi email kamu.',
+		other_account: 'Akun ini sudah terhubung ke akun Google lain.',
+		blocked: 'Akun ini diblokir.',
+		unavailable: 'Masuk dengan Google sedang tidak tersedia. Coba lagi nanti.',
+		failed: 'Gagal masuk dengan Google. Coba lagi.'
+	},
 	twoFactorTitle: 'Verifikasi dua langkah',
 	enterRecoveryCode: 'Masukkan salah satu kode pemulihan kamu',
 	enterTotpCode: 'Masukkan kode 6 digit dari aplikasi autentikator',
@@ -400,4 +438,10 @@ const catalogs: Record<Locale, AuthMessages> = { en, id };
 
 export function authMessages(locale: string | undefined | null): AuthMessages {
 	return catalogs[(locale as Locale) in catalogs ? (locale as Locale) : 'en'];
+}
+
+// googleErrorMessage is the sentence for a google_error code from the URL;
+// unknown codes read as a plain failure.
+export function googleErrorMessage(m: AuthMessages, code: string): string {
+	return (m.googleErrors as Record<string, string>)[code] ?? m.googleErrors.failed;
 }

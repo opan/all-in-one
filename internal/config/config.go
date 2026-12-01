@@ -134,6 +134,25 @@ type Auth struct {
 	// SupportEmail is shown to users who have no email on their account, so
 	// they can ask the admin to reset their password.
 	SupportEmail string `mapstructure:"support_email"`
+	// Google turns on "Continue with Google" on the login and signup pages.
+	Google GoogleLoginConfig `mapstructure:"google"`
+}
+
+// GoogleLoginConfig is a Google Cloud OAuth client (type "Web application")
+// whose authorized redirect URI is <public url>/api/v1/auth/google/callback.
+// Google login is on when both the client ID and secret are set.
+type GoogleLoginConfig struct {
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+}
+
+func (g GoogleLoginConfig) Enabled() bool {
+	return g.ClientID != "" && g.ClientSecret != ""
+}
+
+// GoogleRedirectURL is where Google sends the browser back after sign-in.
+func (c Config) GoogleRedirectURL() string {
+	return c.PublicBaseURL() + "/api/v1/auth/google/callback"
 }
 
 // OIDCConfig configures aio as an OpenID Connect provider for other apps
@@ -307,6 +326,8 @@ func Load() (*Config, error) {
 	viper.BindEnv("demo_mode.password", "ALLINONE_DEMO_MODE_PASSWORD")
 	viper.BindEnv("server.public_url", "ALLINONE_SERVER_PUBLIC_URL")
 	viper.BindEnv("auth.support_email", "ALLINONE_AUTH_SUPPORT_EMAIL")
+	viper.BindEnv("auth.google.client_id", "ALLINONE_AUTH_GOOGLE_CLIENT_ID")
+	viper.BindEnv("auth.google.client_secret", "ALLINONE_AUTH_GOOGLE_CLIENT_SECRET")
 	viper.BindEnv("email.enabled", "ALLINONE_EMAIL_ENABLED")
 	viper.BindEnv("email.from", "ALLINONE_EMAIL_FROM")
 	viper.BindEnv("email.smtp.host", "ALLINONE_EMAIL_SMTP_HOST")
@@ -348,6 +369,10 @@ func Load() (*Config, error) {
 	}
 
 	if err := config.validateEmail(); err != nil {
+		return nil, err
+	}
+
+	if err := config.validateGoogle(); err != nil {
 		return nil, err
 	}
 
@@ -395,6 +420,21 @@ func (c Config) validateEmail() error {
 	u, err := url.Parse(c.PublicBaseURL())
 	if c.PublicBaseURL() == "" || err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return fmt.Errorf("server.public_url (or auth.oidc.issuer) must be an absolute http(s) URL when email.enabled is true; email links point to it")
+	}
+	return nil
+}
+
+func (c Config) validateGoogle() error {
+	g := c.Auth.Google
+	if (g.ClientID == "") != (g.ClientSecret == "") {
+		return fmt.Errorf("auth.google.client_id and auth.google.client_secret must be set together")
+	}
+	if !g.Enabled() {
+		return nil
+	}
+	u, err := url.Parse(c.PublicBaseURL())
+	if c.PublicBaseURL() == "" || err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return fmt.Errorf("server.public_url (or auth.oidc.issuer) must be an absolute http(s) URL when Google login is configured; Google redirects back to it")
 	}
 	return nil
 }

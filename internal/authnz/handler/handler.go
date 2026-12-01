@@ -31,15 +31,19 @@ type Handler struct {
 	apps   AppDirectory
 	// async runs background work; tests swap it for a synchronous call.
 	async func(func())
+	// google is nil unless Google login is configured.
+	google *googleLogin
 }
 
 func NewHandler(storage repository.Storage, config config.Config) *Handler {
-	return &Handler{
+	h := &Handler{
 		storage: storage,
 		config:  config,
 		metrics: newHandlerMetrics(),
 		async:   func(f func()) { go f() },
 	}
+	h.google = h.newGoogleLogin()
+	return h
 }
 
 // SetAccessResolver wires in the RBAC resolver used by GetCurrentUser to
@@ -63,6 +67,9 @@ func (h *Handler) RegisterPublicRoutes(router *mux.Router) {
 	// Rate-limited per IP by the auth.password.forgot target.
 	router.HandleFunc("/auth/password/forgot", h.ForgotPassword).Methods("POST")
 	router.HandleFunc("/auth/email/verify", h.VerifyEmail).Methods("POST")
+	// Google login (browser redirects, not JSON); 404 when not configured.
+	router.HandleFunc("/auth/google/start", h.GoogleStart).Methods("GET")
+	router.HandleFunc("/auth/google/callback", h.GoogleCallback).Methods("GET")
 }
 
 func (h *Handler) RegisterAuthenticatedRoutes(router *mux.Router) {
