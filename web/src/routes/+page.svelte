@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import ThemeToggle from '../components/theme-toggle.svelte';
+	import { signedInPath } from '#lib/account-api.js';
 
 	import type { DemoMode } from '#lib/config.js';
 
@@ -16,6 +18,14 @@
 	const ISSUES_URL = 'https://github.com/opan/all-in-one/issues';
 
 	const YEAR = new Date().getFullYear();
+
+	// Where a visitor with an aio session goes instead of signing in: the
+	// dashboard, or choosing a new password first. null while signed out.
+	let homePath = $state<string | null>(null);
+	onMount(() => {
+		signedInPath().then((path) => (homePath = path));
+	});
+	const startHref = $derived(homePath ?? LOGIN_URL);
 
 	let navOpen = $state(false);
 
@@ -109,14 +119,22 @@
 			<a href={GITHUB_URL} target="_blank" rel="noreferrer" onclick={() => (navOpen = false)}>GitHub</a>
 			<!-- The nav buttons are hidden on small screens; the menu carries them there. -->
 			<div class="nav-menu-auth">
-				<a class="btn btn-outline btn-sm" href={LOGIN_URL}>Sign in</a>
-				<a class="btn btn-solid btn-sm" href={SIGNUP_URL}>Sign up</a>
+				{#if homePath}
+					<a class="btn btn-solid btn-sm" href={homePath}>Go to home</a>
+				{:else}
+					<a class="btn btn-outline btn-sm" href={LOGIN_URL}>Sign in</a>
+					<a class="btn btn-solid btn-sm" href={SIGNUP_URL}>Sign up</a>
+				{/if}
 			</div>
 		</nav>
 		<div class="nav-actions">
 			<ThemeToggle />
-			<a class="btn btn-outline btn-sm nav-cta" href={LOGIN_URL}>Sign in</a>
-			<a class="btn btn-solid btn-sm nav-cta" href={SIGNUP_URL}>Sign up</a>
+			{#if homePath}
+				<a class="btn btn-solid btn-sm nav-cta" href={homePath}>Go to home</a>
+			{:else}
+				<a class="btn btn-outline btn-sm nav-cta" href={LOGIN_URL}>Sign in</a>
+				<a class="btn btn-solid btn-sm nav-cta" href={SIGNUP_URL}>Sign up</a>
+			{/if}
 			<button
 				class="nav-toggle"
 				aria-label="Toggle menu"
@@ -138,12 +156,12 @@
 				see if it solves yours too.
 			</p>
 			<div class="btn-row">
-				<a class="btn btn-solid" href={LOGIN_URL}>Try it here</a>
+				<a class="btn btn-solid" href={startHref}>{homePath ? 'Go to home' : 'Try it here'}</a>
 				<a class="btn btn-outline" href={GITHUB_URL} target="_blank" rel="noreferrer">
 					View on GitHub
 				</a>
 			</div>
-			{#if demo?.enabled}
+			{#if demo?.enabled && !homePath}
 				<div class="demo">
 					<span class="demo-badge">No sign-up needed</span>
 					<p class="demo-text">
@@ -255,14 +273,16 @@
 	<!-- Closing banner -->
 	<section class="banner reveal" use:reveal>
 		<h2>Like this app? Try it here — and if it's for you, install your own copy.</h2>
-			{#if demo?.enabled}
+			{#if demo?.enabled && !homePath}
 				<p class="banner-note">
 					No account needed to start — sign in with the demo account
 					(<code>{demo.username}</code> / <code>{demo.password}</code>) and take a look around.
 				</p>
 			{/if}
 		<div class="btn-row">
-			<a class="btn btn-on-accent" href={LOGIN_URL}>{demo?.enabled ? 'Try the demo' : 'Try it here'}</a>
+			<a class="btn btn-on-accent" href={startHref}>
+				{homePath ? 'Go to home' : demo?.enabled ? 'Try the demo' : 'Try it here'}
+			</a>
 			<a class="btn btn-outline-accent" href={ISSUES_URL} target="_blank" rel="noreferrer">
 				Report an issue
 			</a>
