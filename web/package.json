@@ -21,7 +21,7 @@
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@internationalized/date": "^3.12.4",
-		"@lucide/svelte": "^1.82.0",
+		"@lucide/svelte": "^1.84.0",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/load-config": "^0.2.2",
