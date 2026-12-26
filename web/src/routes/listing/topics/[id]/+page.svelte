@@ -431,7 +431,7 @@
                 <Separator />
                 <div class="space-y-2">
                   {#each Object.entries(item.form_schema_values) as [key, value]}
-                    {@const prop = topic.form_schema?.schema?.properties?.[key]}
+                    {const prop = $derived(topic.form_schema?.schema?.properties?.[key])}
                     <div class="text-sm">
                       <span class="font-medium text-muted-foreground">
                         {prop?.title || key}:
@@ -639,7 +639,7 @@
             <h4 class="font-semibold mb-4 text-sm">Additional Fields</h4>
             <div class="space-y-4">
               {#each Object.entries(topic.form_schema.schema.properties) as [key, prop]}
-                {@const isRequired = topic.form_schema.schema.required?.includes(key)}
+                {const isRequired = $derived(topic.form_schema.schema.required?.includes(key))}
                 <div class="space-y-2">
                   <Label for={key} class="flex items-center gap-2">
                     {prop.title || key}

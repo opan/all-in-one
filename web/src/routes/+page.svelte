@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import ThemeToggle from '../components/theme-toggle.svelte';
 	import { signedInPath } from '#lib/account-api.js';
 
@@ -31,32 +32,30 @@
 
 	// Fade + slide elements in as they scroll into view. Honors reduced-motion
 	// and degrades to "visible" when IntersectionObserver isn't available.
-	function reveal(node: HTMLElement, params: { delay?: number } = {}) {
-		const reduce =
-			typeof window === 'undefined' ||
-			typeof IntersectionObserver === 'undefined' ||
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reduce) {
-			node.classList.add('in');
-			return;
-		}
-		if (params.delay) node.style.transitionDelay = `${params.delay}ms`;
-		const io = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						node.classList.add('in');
-						io.unobserve(node);
-					}
-				}
-			},
-			{ threshold: 0.15, rootMargin: '0px 0px -8% 0px' }
-		);
-		io.observe(node);
-		return {
-			destroy() {
-				io.disconnect();
+	function reveal(params: { delay?: number } = {}): Attachment<HTMLElement> {
+		return (node) => {
+			const reduce =
+				typeof window === 'undefined' ||
+				typeof IntersectionObserver === 'undefined' ||
+				window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (reduce) {
+				node.classList.add('in');
+				return;
 			}
+			if (params.delay) node.style.transitionDelay = `${params.delay}ms`;
+			const io = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (entry.isIntersecting) {
+							node.classList.add('in');
+							io.unobserve(node);
+						}
+					}
+				},
+				{ threshold: 0.15, rootMargin: '0px 0px -8% 0px' }
+			);
+			io.observe(node);
+			return () => io.disconnect();
 		};
 	}
 
@@ -112,7 +111,7 @@
 	<!-- Nav (borderless, seamless with hero) -->
 	<header class="nav">
 		<span class="brand">ALL-IN-ONE</span>
-		<nav class="nav-links" class:open={navOpen}>
+		<nav class={['nav-links', { open: navOpen }]}>
 			<a href="#features" onclick={() => (navOpen = false)}>Features</a>
 			<a href="#features" onclick={() => (navOpen = false)}>Listing</a>
 			<a href="#features" onclick={() => (navOpen = false)}>Chat</a>
@@ -148,7 +147,7 @@
 
 	<!-- Hero (full-bleed, no borders; screenshot floats on the page) -->
 	<section class="hero">
-		<div class="hero-copy reveal" use:reveal>
+		<div class="hero-copy reveal" {@attach reveal()}>
 			<h1>I built this to solve my problems. See if it solves yours.</h1>
 			<p class="lead">
 				All-in-One is the super-app I'm building to fix my own everyday problems — listing,
@@ -180,19 +179,19 @@
 				</div>
 			{/if}
 		</div>
-		<div class="hero-media reveal" use:reveal={{ delay: 120 }}>
+		<div class="hero-media reveal" {@attach reveal({ delay: 120 })}>
 			<img src="/landing/dashboard.png" alt="All-in-One dashboard" loading="eager" />
 		</div>
 	</section>
 
 	<!-- Features — carousel, one slide at a time -->
-	<section id="features" class="features-intro reveal" use:reveal>
+	<section id="features" class="features-intro reveal" {@attach reveal()}>
 		<div class="kicker">What's inside</div>
 		<h2>Three main features now — more to come.</h2>
 	</section>
 	<section
 		class="carousel reveal"
-		use:reveal
+		{@attach reveal()}
 		aria-roledescription="carousel"
 		aria-label="Product features"
 	>
@@ -237,8 +236,7 @@
 		<div class="dots" aria-label="Choose feature">
 			{#each features as feature, i (feature.title)}
 				<button
-					class="dot"
-					class:active={i === current}
+					class={['dot', { active: i === current }]}
 					onclick={() => goTo(i)}
 					aria-current={i === current}
 					aria-label={`Show ${feature.title}`}
@@ -249,7 +247,7 @@
 	</section>
 
 	<!-- Security — separate band highlighting the built-in 2FA -->
-	<section id="security" class="security reveal" use:reveal>
+	<section id="security" class="security reveal" {@attach reveal()}>
 		<div class="security-copy">
 			<div class="kicker">Account security</div>
 			<h2>Security that's built in, not bolted on.</h2>
@@ -271,7 +269,7 @@
 	</section>
 
 	<!-- Closing banner -->
-	<section class="banner reveal" use:reveal>
+	<section class="banner reveal" {@attach reveal()}>
 		<h2>Like this app? Try it here — and if it's for you, install your own copy.</h2>
 			{#if demo?.enabled && !homePath}
 				<p class="banner-note">

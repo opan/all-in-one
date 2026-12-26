@@ -155,7 +155,7 @@
 					<div class="text-sm font-medium">Selected ({selectedUsers.size}):</div>
 					<div class="flex flex-wrap gap-2">
 						{#each Array.from(selectedUsers) as userId}
-							{@const user = searchResults.find(u => u.id === userId)}
+							{const user = $derived(searchResults.find(u => u.id === userId))}
 							{#if user}
 								<div class="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-sm">
 									<span>{user.username}</span>
