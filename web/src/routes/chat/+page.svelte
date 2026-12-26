@@ -631,7 +631,7 @@
         {/if}
 
         {#each sessionMessages as message (message.id)}
-          {@const isCurrentUser = message.user_id === currentUserId}
+          {const isCurrentUser = $derived(message.user_id === currentUserId)}
           <div
             class="flex {isCurrentUser ? 'justify-end' : 'justify-start'}"
           >

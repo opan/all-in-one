@@ -312,7 +312,7 @@
 							</div>
 							<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
 								{#each PALETTES as p (p.key)}
-									{@const selected = $palette === p.key}
+									{const selected = $derived($palette === p.key)}
 									<button
 										type="button"
 										onclick={() => setPalette(p.key)}
