@@ -203,8 +203,8 @@
   async function handleSubmit(e: Event) {
     e.preventDefault();
 
-    if (!formData.title.trim() || !formData.description.trim()) {
-      error = 'Title and description are required';
+    if (!formData.title.trim()) {
+      error = 'Title is required';
       return;
     }
     
@@ -417,9 +417,11 @@
               <div class="flex items-start justify-between">
                 <div class="flex-1">
                   <Card.Title class="line-clamp-1">{item.title}</Card.Title>
-                  <Card.Description class="line-clamp-2 mt-1.5">
-                    {item.description}
-                  </Card.Description>
+                  {#if item.description}
+                    <Card.Description class="line-clamp-2 mt-1.5">
+                      {item.description}
+                    </Card.Description>
+                  {/if}
                 </div>
               </div>
             </Card.Header>
@@ -628,8 +630,8 @@
         </div>
 
         <div class="space-y-2">
-          <Label for="description">Description</Label>
-          <Input id="description" type="text" bind:value={formData.description} required />
+          <Label for="description">Description <span class="text-muted-foreground text-xs">(optional)</span></Label>
+          <Input id="description" type="text" bind:value={formData.description} />
         </div>
 
         {#if topic.form_schema?.schema?.properties}
