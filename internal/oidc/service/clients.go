@@ -148,7 +148,7 @@ func (s *Service) AppBranding(ctx context.Context, id, returnTo string) (model.A
 	if err != nil {
 		return model.AppBranding{}, err
 	}
-	b := model.AppBranding{ClientID: c.ID, ClientName: c.Name, Branding: c.Branding}
+	b := model.AppBranding{ClientID: c.ID, ClientName: c.Name, Branding: c.Branding, Theme: LoginTheme(c.ID)}
 	if sameOriginAsAny(returnTo, append(append([]string{}, c.RedirectURIs...), c.PostLogoutRedirectURIs...)) {
 		b.ReturnTo = returnTo
 	}

@@ -4690,6 +4690,9 @@
                 },
                 "return_to": {
                     "type": "string"
+                },
+                "theme": {
+                    "type": "string"
                 }
             }
         },
@@ -4749,6 +4752,9 @@
                 },
                 "signup": {
                     "type": "boolean"
+                },
+                "theme": {
+                    "type": "string"
                 }
             }
         },

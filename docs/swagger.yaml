@@ -292,6 +292,8 @@ definitions:
         type: string
       return_to:
         type: string
+      theme:
+        type: string
     type: object
   model.AppToken:
     properties:
@@ -331,6 +333,8 @@ definitions:
         type: string
       signup:
         type: boolean
+      theme:
+        type: string
     type: object
   model.ChatStats:
     properties:

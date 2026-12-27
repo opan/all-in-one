@@ -134,7 +134,7 @@ func (s *Service) AuthRequestInfo(ctx context.Context, id string) (model.AuthReq
 		return model.AuthRequestInfo{}, err
 	}
 	return model.AuthRequestInfo{ID: r.ID, ClientID: c.ID, ClientName: c.Name, Branding: c.Branding,
-		Locale: r.Locale, Signup: r.wantsSignup()}, nil
+		Theme: LoginTheme(c.ID), Locale: r.Locale, Signup: r.wantsSignup()}, nil
 }
 
 // supportedLocales are the languages aio's login pages are written in.

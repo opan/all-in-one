@@ -12,6 +12,8 @@ export interface AuthRequestInfo {
 	// How to present the app: "#rrggbb" and a short icon (emoji); "" = aio's look.
 	brand_color: string;
 	icon: string;
+	// The app's own look on aio's pages (see login-themes.ts); "" = aio's.
+	theme: string;
 	// The app's ui_locales choice that aio supports ("en" | "id"), or "".
 	locale: string;
 	signup: boolean;
@@ -102,6 +104,7 @@ export interface AppPresentation {
 	client_name: string;
 	brand_color: string;
 	icon: string;
+	theme: string;
 	// "en" | "id" | ""
 	locale: string;
 	// Where to send the user back to in the app; checked by aio against the

@@ -336,6 +336,32 @@ func TestProvider_AuthRequestInfoCarriesBrandingAndLocale(t *testing.T) {
 	}
 }
 
+func TestProvider_LoginThemeComesFromTheRegisteredClient(t *testing.T) {
+	e := newFlowEnv(t)
+	_, _, err := e.svc.CreateClient(context.Background(), model.CreateClientInput{
+		ID: "sejar", Name: "SeJar", RedirectURIs: []string{testRedirect},
+	}, "admin")
+	require.NoError(t, err)
+
+	sejar, err := e.svc.AuthRequestInfo(context.Background(), e.startLogin(t, url.Values{"client_id": {"sejar"}}))
+	require.NoError(t, err)
+	assert.Equal(t, "sejar", sejar.ClientID)
+	assert.Equal(t, "sejar", sejar.Theme)
+
+	// Another app gets aio's look, whatever the link says.
+	other, err := e.svc.AuthRequestInfo(context.Background(), e.startLogin(t, url.Values{"theme": {"sejar"}}))
+	require.NoError(t, err)
+	assert.Equal(t, "cashflow", other.ClientID)
+	assert.Empty(t, other.Theme)
+
+	app, err := e.svc.AppBranding(context.Background(), "sejar", "")
+	require.NoError(t, err)
+	assert.Equal(t, "sejar", app.Theme)
+	app, err = e.svc.AppBranding(context.Background(), "cashflow", "")
+	require.NoError(t, err)
+	assert.Empty(t, app.Theme)
+}
+
 func TestCompleteAuthRequest_Errors(t *testing.T) {
 	e := newFlowEnv(t)
 	blocked := authnzModel.User{ID: uuid.New(), Username: "blocked", Blocked: true}
