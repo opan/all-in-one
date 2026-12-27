@@ -1,0 +1,94 @@
+/* SeJar's look (github.com/opan/sejar-app, web/src/app.css) for its parents'
+   login: light sky background, white rounded cards, big rounded buttons,
+   Baloo 2 headings and Nunito text. Always light, like SeJar. */
+
+@font-face {
+	font-family: "SeJar Baloo 2";
+	src: url("./Baloo2.woff2") format("woff2");
+	font-weight: 800;
+	font-display: swap;
+}
+@font-face {
+	font-family: "SeJar Nunito";
+	src: url("./Nunito.woff2") format("woff2");
+	font-weight: 500 800;
+	font-display: swap;
+}
+
+[data-login-theme="sejar"] {
+	--sejar-display: "SeJar Baloo 2", system-ui, sans-serif;
+	--font-sans: "SeJar Nunito", system-ui, sans-serif;
+	--radius: 1rem;
+	--background: #eaf6ff;
+	--foreground: #1b2a4a;
+	--card: #ffffff;
+	--card-foreground: #1b2a4a;
+	--primary: #2563eb;
+	--primary-foreground: #ffffff;
+	--secondary: #eaf6ff;
+	--secondary-foreground: #1b2a4a;
+	--muted: #eaf6ff;
+	--muted-foreground: #3b4c6b;
+	--accent: #eaf6ff;
+	--accent-foreground: #1b2a4a;
+	--destructive: #c2410c;
+	--border: #bfdbfe;
+	--input: #bfdbfe;
+	--ring: #2563eb;
+	color-scheme: light;
+	font-family: var(--font-sans);
+	font-weight: 600;
+}
+
+[data-login-theme="sejar"] .login-theme-wordmark,
+[data-login-theme="sejar"] [data-slot="card-title"] {
+	font-family: var(--sejar-display);
+	font-weight: 800;
+	letter-spacing: 0;
+}
+
+[data-login-theme="sejar"] [data-slot="card"] {
+	border: 0;
+	border-radius: 1.5rem;
+	box-shadow: 0 6px 0 #bfdbfe;
+}
+
+[data-login-theme="sejar"] [data-slot="label"] {
+	font-weight: 800;
+}
+
+[data-login-theme="sejar"] [data-slot="input"] {
+	height: 3rem;
+	border-width: 2px;
+	border-radius: 1rem;
+	background: #ffffff;
+	font-size: 1rem;
+}
+
+[data-login-theme="sejar"] [data-slot="button"] {
+	min-height: 3rem;
+	border-radius: 1rem;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+[data-login-theme="sejar"] [data-slot="button"].bg-primary {
+	box-shadow: 0 5px 0 #1e40af;
+}
+
+[data-login-theme="sejar"]
+	[data-slot="button"].bg-primary:active:not(:disabled) {
+	transform: translateY(3px);
+	box-shadow: 0 2px 0 #1e40af;
+}
+
+[data-login-theme="sejar"] a,
+[data-login-theme="sejar"] button {
+	font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-login-theme="sejar"] [data-slot="button"] {
+		transition: none;
+	}
+}

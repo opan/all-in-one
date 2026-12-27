@@ -5,6 +5,7 @@
 	import ThemeToggle from './theme-toggle.svelte';
 	import { appForPage, appKeyForPage, type AppPresentation } from '#lib/oidc-api.js';
 	import { authMessages } from '#lib/oauth-i18n.js';
+	import { loginTheme } from '#lib/login-themes.js';
 
 	let { children } = $props();
 
@@ -34,8 +35,22 @@
 		if (app?.locale) document.documentElement.lang = app.locale;
 	});
 
+	// Themes are light only: leave aio's dark mode while one is shown.
+	$effect(() => {
+		if (!theme) return;
+		const root = document.documentElement;
+		const wasDark = root.classList.contains('dark');
+		root.classList.remove('dark');
+		return () => {
+			if (wasDark) root.classList.add('dark');
+		};
+	});
+
 	const m = $derived(authMessages(app?.locale));
-	const brand = $derived(app?.brand_color || null);
+	// A theme registered for the app on aio's server replaces the brand
+	// colour header with the app's own look (presentation only).
+	const theme = $derived(loginTheme(app?.theme));
+	const brand = $derived(theme ? null : app?.brand_color || null);
 	const onBrand = $derived(brand ? readableTextOn(brand) : null);
 
 	// White or near-black text, whichever reads better on the brand colour.
@@ -52,22 +67,30 @@
 {#if appKey && !failed}
 	<div
 		class="flex min-h-screen flex-col bg-background text-foreground"
+		data-login-theme={theme?.name}
 		style:--primary={brand}
 		style:--ring={brand}
 		style:--primary-foreground={onBrand}
 	>
-		<header
-			class="flex h-14 shrink-0 items-center gap-2 border-b px-4"
-			style:background={brand}
-			style:color={onBrand}
-			data-testid="app-header"
-		>
-			{#if app}
-				<span class="text-lg font-semibold">
-					{#if app.icon}<span aria-hidden="true" class="mr-1">{app.icon}</span>{/if}{app.client_name}
-				</span>
-			{/if}
-		</header>
+		{#if theme && app}
+			<header class="flex shrink-0 items-center justify-center gap-2 px-4 pt-6" data-testid="app-header">
+				<img src={theme.logo} alt="" width="56" height="61" />
+				<span class="login-theme-wordmark text-4xl leading-none">{app.client_name}</span>
+			</header>
+		{:else}
+			<header
+				class="flex h-14 shrink-0 items-center gap-2 border-b px-4"
+				style:background={brand}
+				style:color={onBrand}
+				data-testid="app-header"
+			>
+				{#if app}
+					<span class="text-lg font-semibold">
+						{#if app.icon}<span aria-hidden="true" class="mr-1">{app.icon}</span>{/if}{app.client_name}
+					</span>
+				{/if}
+			</header>
+		{/if}
 
 		{#if app}
 			<p

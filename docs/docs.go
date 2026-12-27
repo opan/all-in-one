@@ -4693,6 +4693,9 @@ const docTemplate = `{
                 },
                 "return_to": {
                     "type": "string"
+                },
+                "theme": {
+                    "type": "string"
                 }
             }
         },
@@ -4752,6 +4755,9 @@ const docTemplate = `{
                 },
                 "signup": {
                     "type": "boolean"
+                },
+                "theme": {
+                    "type": "string"
                 }
             }
         },
